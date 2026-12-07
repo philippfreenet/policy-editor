@@ -1,0 +1,4 @@
+# Einheitlich LF im Repo und in der Arbeitskopie, auch unter Windows mit core.autocrlf=true.
+# Prettier (endOfLine: lf) und die Byte-Gleichheits-Tests der Fixtures setzen LF voraus.
+* text=auto eol=lf
+*.png binary

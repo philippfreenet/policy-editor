@@ -39,6 +39,18 @@ describe('App', () => {
     expect(screen.getByRole('status').textContent).to.equal('policy.json heruntergeladen')
   })
 
+  it('Erfolg: eine CRLF-Datei zeigt ohne Bearbeitung keine Änderung und kommt mit CRLF zurück', async () => {
+    const crlf = FIXTURE_TEXT.replaceAll('\n', '\r\n')
+    render(<App />)
+    /* Über die Datei laden: eine Textarea wandelt eingefügtes CRLF selbst in LF um */
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement
+    await userEvent.upload(input, new File([crlf], 'policy.json', {type: 'application/json'}))
+    expect(await screen.findByRole('button', {name: 'Änderungen (0)'})).to.exist
+    await userEvent.click(screen.getByRole('button', {name: 'Herunterladen'}))
+    expect(createUrl.calledOnce).to.equal(true)
+    expect(await (createUrl.firstCall.args[0] as Blob).text()).to.equal(crlf)
+  })
+
   it('Fehlschlag: Abbrechen im Download-Dialog lädt nichts herunter', async () => {
     await startEmpty()
     await userEvent.click(screen.getByRole('button', {name: 'Herunterladen'}))
