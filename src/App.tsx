@@ -1,4 +1,5 @@
 import {lazy, Suspense, useCallback, useState} from 'react'
+import {withLineEnding} from './model/lineEndings.ts'
 import {serializePolicy} from './model/serialize.ts'
 import {useEditor} from './state/useEditor.ts'
 import {ChannelsView} from './ui/channels/ChannelsView.tsx'
@@ -164,7 +165,11 @@ export function App(): React.JSX.Element {
 
   /** Lädt die aktuelle Policy herunter und zeigt die Bestätigungsmeldung. */
   function doDownload(): void {
-    downloadText({filename: 'policy.json', text: serializePolicy({policy})})
+    /* Zeilenende der geladenen Datei beibehalten, damit eine CRLF-Datei ohne Änderung byte-gleich zurückkommt */
+    downloadText({
+      filename: 'policy.json',
+      text: withLineEnding({lineEnding: state.lineEnding, text: serializePolicy({policy})}),
+    })
     setToast((previous) => ({id: (previous?.id ?? 0) + 1, message: 'policy.json heruntergeladen'}))
   }
 

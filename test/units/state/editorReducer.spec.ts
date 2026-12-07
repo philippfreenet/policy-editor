@@ -15,6 +15,26 @@ describe('editorReducer', () => {
     expect(state.findings).to.be.an('array')
   })
 
+  it('Erfolg: load einer CRLF-Datei merkt CRLF und legt das Original mit LF ab', () => {
+    const crlf = '{\r\n  "channels": ["WEB"],\r\n  "providers": [],\r\n  "rights": []\r\n}\r\n'
+    const state = editorReducer(initialState, {text: crlf, type: 'load'})
+    expect(state.lineEnding).to.equal('\r\n')
+    expect(state.original).to.equal(crlf.replaceAll('\r\n', '\n'))
+  })
+
+  it('Erfolg: load einer LF-Datei und new setzen LF', () => {
+    const loaded = editorReducer(initialState, {
+      text: '{"channels": [], "providers": [], "rights": []}\n',
+      type: 'load',
+    })
+    expect(loaded.lineEnding).to.equal('\n')
+    const crlf = editorReducer(initialState, {
+      text: '{\r\n"channels": [], "providers": [], "rights": []}',
+      type: 'load',
+    })
+    expect(editorReducer(crlf, {type: 'new'}).lineEnding).to.equal('\n')
+  })
+
   it('Fehlschlag: load mit ungültigem JSON behält bisherigen Stand und setzt error', () => {
     const loaded = editorReducer(initialState, {text: TEXT, type: 'load'})
     const state = editorReducer(loaded, {text: '{kaputt', type: 'load'})

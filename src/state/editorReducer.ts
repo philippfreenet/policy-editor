@@ -1,3 +1,5 @@
+import {detectLineEnding, toLf} from '../model/lineEndings.ts'
+import type {LineEnding} from '../model/lineEndings.ts'
 import {emptyPolicy, parsePolicy} from '../model/parse.ts'
 import {OperationError} from '../model/operations.ts'
 import type {Finding, PolicyFile} from '../model/PolicyTypes.ts'
@@ -13,7 +15,9 @@ export interface EditorState {
   future: PolicyFile[]
   /** Schlüssel der letzten zusammengefassten Änderung, sonst null. */
   lastCoalesce: string | null
-  /** Text der zuletzt geladenen Datei (Vergleichsbasis für den Diff), null bei neuer Policy. */
+  /** Zeilenende der geladenen Datei; der Download schreibt es wieder so (neue Policy: LF). */
+  lineEnding: LineEnding
+  /** Text der zuletzt geladenen Datei mit LF (Vergleichsbasis für den Diff), null bei neuer Policy. */
   original: string | null
   /** Befunde des letzten Ladens (z. B. unbekannte Felder). */
   parseFindings: Finding[]
@@ -45,6 +49,7 @@ export const initialState: EditorState = {
   ...EMPTY_HISTORY,
   error: null,
   findings: [],
+  lineEnding: '\n',
   original: null,
   parseFindings: [],
   policy: null,
@@ -61,6 +66,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         ...EMPTY_HISTORY,
         error: null,
         findings: validatePolicy({policy}),
+        lineEnding: '\n',
         original: null,
         parseFindings: [],
         policy,
@@ -75,7 +81,9 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         ...EMPTY_HISTORY,
         error: null,
         findings: validatePolicy({policy: result.policy}),
-        original: action.text,
+        lineEnding: detectLineEnding({text: action.text}),
+        /* Vergleich immer mit LF, sonst gälte bei einer CRLF-Datei jede Zeile als geändert */
+        original: toLf({text: action.text}),
         parseFindings: result.findings,
         policy: result.policy,
       }

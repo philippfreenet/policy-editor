@@ -1,3 +1,4 @@
+import {toLf} from '../model/lineEndings.ts'
 import {parsePolicy} from '../model/parse.ts'
 import {validatePolicy} from '../model/validate.ts'
 import type {EditorState} from './editorReducer.ts'
@@ -17,7 +18,7 @@ export function loadAutosave(args: {storage: AutosaveStorage}): EditorState | nu
     if (typeof data !== 'object' || data === null) {
       return null
     }
-    const {original, policy: stored} = data as {original?: unknown; policy?: unknown}
+    const {lineEnding, original, policy: stored} = data as {lineEnding?: unknown; original?: unknown; policy?: unknown}
     if (original !== null && typeof original !== 'string') {
       return null
     }
@@ -37,7 +38,9 @@ export function loadAutosave(args: {storage: AutosaveStorage}): EditorState | nu
       findings: validatePolicy({policy: result.policy}),
       future: [],
       lastCoalesce: null,
-      original,
+      /* Ältere Einträge ohne Zeilenende: LF; das Original wird für den Vergleich ebenfalls auf LF gebracht */
+      lineEnding: lineEnding === '\r\n' ? '\r\n' : '\n',
+      original: original === null ? null : toLf({text: original}),
       parseFindings: [],
       past: [],
       policy: result.policy,
@@ -53,7 +56,8 @@ export function saveAutosave(args: {state: EditorState; storage: AutosaveStorage
     return
   }
   try {
-    args.storage.setItem(AUTOSAVE_KEY, JSON.stringify({original: args.state.original, policy: args.state.policy}))
+    const {lineEnding, original, policy} = args.state
+    args.storage.setItem(AUTOSAVE_KEY, JSON.stringify({lineEnding, original, policy}))
   } catch {
     /* Speicher voll oder gesperrt: Autosave ist nur eine Komfortfunktion */
   }

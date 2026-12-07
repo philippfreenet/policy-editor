@@ -34,6 +34,23 @@ describe('autosave', () => {
     expect(restored?.findings).to.be.an('array')
   })
 
+  it('Erfolg: Autosave behält das Zeilenende CRLF', () => {
+    const crlf = '{\r\n  "channels": ["WEB"],\r\n  "providers": [],\r\n  "rights": []\r\n}\r\n'
+    const state = editorReducer(initialState, {text: crlf, type: 'load'})
+    const writer = fakeStorage({})
+    saveAutosave({state, storage: writer})
+    const restored = loadAutosave({storage: fakeStorage({initial: writer.setItem.firstCall.args[1] as string})})
+    expect(restored?.lineEnding).to.equal('\r\n')
+    expect(restored?.original).to.equal(state.original)
+  })
+
+  it('Fehlschlag: älterer Eintrag ohne Zeilenende ergibt LF und ein Original mit LF', () => {
+    const old = JSON.stringify({original: '{\r\n}\r\n', policy: {channels: ['WEB'], providers: [], rights: []}})
+    const restored = loadAutosave({storage: fakeStorage({initial: old})})
+    expect(restored?.lineEnding).to.equal('\n')
+    expect(restored?.original).to.equal('{\n}\n')
+  })
+
   it('Erfolg: kein Eintrag ergibt null', () => {
     expect(loadAutosave({storage: fakeStorage({})})).to.equal(null)
   })
